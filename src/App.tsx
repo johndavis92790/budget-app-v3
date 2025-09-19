@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { Container, Navbar } from "react-bootstrap";
 
@@ -15,6 +15,7 @@ import AddHistoryPage from "./AddHistoryPage";
 import HomePage from "./HomePage";
 import GoalsBanner from "./GoalsBanner";
 import BudgetForecastPage from "./BudgetForecastPage";
+import TheoreticalBudgetPage from "./TheoreticalBudgetPage";
 import HSAExpensesPage from "./HSAExpensesPage";
 import CustomNavBar from "./CustomNavBar";
 import NotificationSettings from "./NotificationSettings";
@@ -57,6 +58,12 @@ function App() {
 
   const [notification, setNotification] = useState<NotificationPayload | null>(
     null,
+  );
+
+  // Memoize ApiService instance for children (unconditional hook usage)
+  const memoizedApiService = useMemo(
+    () => (currentUser?.email ? new ApiService(currentUser.email) : null),
+    [currentUser?.email],
   );
 
   // Listen for Firebase Auth state changes
@@ -395,6 +402,42 @@ function App() {
                     recurring={recurring}
                     fiscalMonths={fiscalMonths}
                     loading={loading}
+                  />
+                }
+              />
+              <Route
+                path="/theoretical-budgets"
+                element={
+                  <TheoreticalBudgetPage
+                    apiService={memoizedApiService}
+                    fiscalMonths={fiscalMonths}
+                    categories={categories}
+                    existingTags={existingTags}
+                    history={history}
+                  />
+                }
+              />
+              <Route
+                path="/theoretical-budgets/new"
+                element={
+                  <TheoreticalBudgetPage
+                    apiService={memoizedApiService}
+                    fiscalMonths={fiscalMonths}
+                    categories={categories}
+                    existingTags={existingTags}
+                    history={history}
+                  />
+                }
+              />
+              <Route
+                path="/theoretical-budgets/:budgetId"
+                element={
+                  <TheoreticalBudgetPage
+                    apiService={memoizedApiService}
+                    fiscalMonths={fiscalMonths}
+                    categories={categories}
+                    existingTags={existingTags}
+                    history={history}
                   />
                 }
               />

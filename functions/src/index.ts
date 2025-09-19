@@ -1,6 +1,7 @@
 import { onRequest } from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import { expensesHandler } from "./handlers/expenses";
+import { theoreticalBudgetsHandler } from "./handlers/theoreticalBudgets";
 import { sendNotificationHandler } from "./handlers/notifications";
 import { sendBasicNotificationHandler } from "./handlers/notifications/basic";
 import { testExpenseNotificationHandler } from "./handlers/notifications/testExpense";
@@ -38,4 +39,12 @@ export const testExpenseNotification = onRequest(
     secrets: ["SERVICE_ACCOUNT_CLIENT_EMAIL", "SERVICE_ACCOUNT_PRIVATE_KEY"],
   },
   testExpenseNotificationHandler,
+);
+
+// Export the theoretical budgets function
+export const theoreticalBudgets = onRequest(
+  {
+    secrets: ["SERVICE_ACCOUNT_CLIENT_EMAIL", "SERVICE_ACCOUNT_PRIVATE_KEY"],
+  },
+  theoreticalBudgetsHandler,
 );

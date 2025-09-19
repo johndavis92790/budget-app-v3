@@ -45,64 +45,49 @@ const BudgetForecastCard: React.FC<BudgetForecastCardProps> = ({
     });
   };
 
-  // Historical Analysis for the last 3 months
+  // Historical Analysis for the last 6 months
   const analyzeHistoricalData = () => {
     // Convert all dates to Date objects for comparison
     const today = new Date();
-    const threeMonthsAgo = new Date(today);
-    threeMonthsAgo.setMonth(today.getMonth() - 3);
+    const sixMonthsAgo = new Date(today);
+    sixMonthsAgo.setMonth(today.getMonth() - 6);
 
-    // Filter history to last 3 months and only regular (non-recurring) items
+    // Filter history to last 6 months and only non-recurring expenses
     const recentHistory = history.filter((item) => {
       const itemDate = new Date(item.date);
       return (
-        itemDate >= threeMonthsAgo &&
+        itemDate >= sixMonthsAgo &&
         itemDate <= today &&
-        !item.type.toLowerCase().includes("recurring")
+        !item.type.toLowerCase().includes("recurring") &&
+        item.type.toLowerCase() === "expense"
       );
     });
 
-    // Group by month
-    const monthlyData: Record<
-      string,
-      { expenses: number; incomes: number; net: number }
-    > = {};
+    // Group by month (expenses only)
+    const monthlyData: Record<string, { expenses: number }> = {};
 
     recentHistory.forEach((item) => {
       const itemDate = new Date(item.date);
       const monthKey = `${itemDate.getFullYear()}-${itemDate.getMonth() + 1}`;
 
       if (!monthlyData[monthKey]) {
-        monthlyData[monthKey] = { expenses: 0, incomes: 0, net: 0 };
+        monthlyData[monthKey] = { expenses: 0 };
       }
 
-      if (item.type.toLowerCase() === "expense") {
-        monthlyData[monthKey].expenses += item.value;
-      } else if (item.type.toLowerCase() === "income") {
-        monthlyData[monthKey].incomes += item.value;
-      }
-
-      monthlyData[monthKey].net =
-        monthlyData[monthKey].incomes - monthlyData[monthKey].expenses;
+      monthlyData[monthKey].expenses += item.value;
     });
 
-    // Calculate averages
+    // Calculate averages (expenses only)
     const months = Object.keys(monthlyData);
     const totalMonths = Math.max(months.length, 1); // Avoid division by zero
 
     const avgMonthlyExpenses =
       months.reduce((sum, month) => sum + monthlyData[month].expenses, 0) /
       totalMonths;
-    const avgMonthlyIncomes =
-      months.reduce((sum, month) => sum + monthlyData[month].incomes, 0) /
-      totalMonths;
-    const avgMonthlyNet =
-      months.reduce((sum, month) => sum + monthlyData[month].net, 0) /
-      totalMonths;
 
-    // Predict budget outcome
+    // Predict budget outcome (recurring incomes vs recurring + historical expenses)
     const totalPredictedExpenses = totalAdjustedExpenses + avgMonthlyExpenses;
-    const totalPredictedIncomes = totalAdjustedIncomes + avgMonthlyIncomes;
+    const totalPredictedIncomes = totalAdjustedIncomes; // Only recurring incomes
     const predictedNet = totalPredictedIncomes - totalPredictedExpenses;
     const willStayUnderBudget = predictedNet >= 0;
     const budgetRisk = willStayUnderBudget
@@ -111,8 +96,6 @@ const BudgetForecastCard: React.FC<BudgetForecastCardProps> = ({
 
     return {
       avgMonthlyExpenses,
-      avgMonthlyIncomes,
-      avgMonthlyNet,
       totalPredictedExpenses,
       totalPredictedIncomes,
       predictedNet,
@@ -133,7 +116,7 @@ const BudgetForecastCard: React.FC<BudgetForecastCardProps> = ({
         <p className="text-muted mb-3">
           <small>
             *Based on recurring items using monthly calculation: (annual × 12) ÷
-            13
+            13, plus 6-month average of non-recurring expenses
           </small>
         </p>
 
@@ -171,17 +154,9 @@ const BudgetForecastCard: React.FC<BudgetForecastCardProps> = ({
           Historical Analysis (Past {analysisResults.monthsAnalyzed} Months)
         </h6>
         <Row className="mb-3">
-          <Col xs={6}>
+          <Col xs={12}>
             <div className="d-flex justify-content-between">
-              <span>Avg. Non-recurring Income:</span>
-              <span className="text-success fw-bold">
-                {formatCurrency(analysisResults.avgMonthlyIncomes)}
-              </span>
-            </div>
-          </Col>
-          <Col xs={6}>
-            <div className="d-flex justify-content-between">
-              <span>Avg. Non-recurring Expenses:</span>
+              <span>Avg. Non-recurring Expenses (6 months):</span>
               <span className="text-danger fw-bold">
                 {formatCurrency(analysisResults.avgMonthlyExpenses)}
               </span>

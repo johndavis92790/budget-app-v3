@@ -94,6 +94,13 @@ function CustomNavBar({ handleSignOut, isAuthorized }: CustomNavBarProps) {
             </Nav.Link>
             <Nav.Link
               as={Link}
+              to="/theoretical-budgets"
+              onClick={() => setNavExpanded(false)}
+            >
+              Theoretical Budgets
+            </Nav.Link>
+            <Nav.Link
+              as={Link}
               to="/hsa-expenses"
               onClick={() => setNavExpanded(false)}
             >
