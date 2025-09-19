@@ -1,4 +1,4 @@
-import { History, Recurring } from "./types";
+import { History, Recurring, TheoreticalBudget } from "./types";
 import { API_URL, mmddyyyyToYyyyMmDd } from "./helpers";
 
 /**
@@ -9,6 +9,41 @@ export class ApiService {
 
   constructor(userEmail: string) {
     this.userEmail = userEmail;
+  }
+
+  // Basic retry helper for transient failures (e.g., 429/5xx)
+  private async fetchWithRetry(
+    input: RequestInfo | URL,
+    init?: RequestInit,
+    retries = 2,
+    backoffMs = 400,
+  ): Promise<Response> {
+    let attempt = 0;
+    let lastError: any = null;
+    while (attempt <= retries) {
+      try {
+        const resp = await fetch(input, init);
+        if (resp.ok) return resp;
+        // Retry on rate limit and server errors
+        if (resp.status === 429 || resp.status >= 500) {
+          lastError = new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+        } else {
+          // Non-retryable error
+          return resp;
+        }
+      } catch (err) {
+        lastError = err;
+      }
+
+      if (attempt < retries) {
+        const jitter = Math.floor(Math.random() * 100);
+        const delay = backoffMs + jitter;
+        await new Promise((r) => setTimeout(r, delay));
+        backoffMs *= 2; // exponential backoff
+      }
+      attempt++;
+    }
+    throw lastError || new Error("Network error");
   }
 
   /**
@@ -183,5 +218,105 @@ export class ApiService {
       this.updateWeeklyGoal(weeklyGoal),
       this.updateMonthlyGoal(monthlyGoal),
     ]);
+  }
+
+  // Theoretical Budgets API methods
+  private get THEORETICAL_BUDGETS_URL() {
+    return API_URL.replace("/expenses", "/theoreticalBudgets");
+  }
+
+  /**
+   * Fetch all theoretical budgets
+   */
+  async fetchTheoreticalBudgets(): Promise<TheoreticalBudget[]> {
+    const response = await this.fetchWithRetry(this.THEORETICAL_BUDGETS_URL);
+    if (!response.ok) {
+      throw new Error(`Error: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * Create a new theoretical budget
+   */
+  async createTheoreticalBudget(
+    name: string,
+    recurringItems: Recurring[],
+  ): Promise<TheoreticalBudget> {
+    const response = await fetch(this.THEORETICAL_BUDGETS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        recurringItems,
+        createdBy: this.userEmail,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.statusText}`);
+    }
+
+    return await response.json();
+  }
+
+  /**
+   * Update an existing theoretical budget
+   */
+  async updateTheoreticalBudget(
+    id: string,
+    name: string,
+    recurringItems: Recurring[],
+  ): Promise<TheoreticalBudget> {
+    const response = await fetch(`${this.THEORETICAL_BUDGETS_URL}/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        recurringItems,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.statusText}`);
+    }
+
+    return await response.json();
+  }
+
+  /**
+   * Delete a theoretical budget
+   */
+  async deleteTheoreticalBudget(id: string): Promise<void> {
+    const response = await fetch(`${this.THEORETICAL_BUDGETS_URL}/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.statusText}`);
+    }
+  }
+
+  /**
+   * Create a theoretical budget by duplicating current recurring items
+   */
+  async duplicateCurrentRecurring(name: string): Promise<TheoreticalBudget> {
+    const response = await fetch(
+      `${this.THEORETICAL_BUDGETS_URL}/duplicate-current`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          createdBy: this.userEmail,
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Error: ${response.statusText}`);
+    }
+
+    return await response.json();
   }
 }

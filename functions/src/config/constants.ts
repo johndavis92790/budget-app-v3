@@ -34,6 +34,12 @@ export const FISCAL_WEEKS_RANGE = "Fiscal Weeks!A1:F";
 export const FISCAL_MONTHS_RANGE = "Fiscal Months!A1:D";
 export const FISCAL_YEARS_RANGE = "Fiscal Years!A1:D";
 
+// Theoretical Budgets sheet constants
+export const THEORETICAL_BUDGETS_TABLE_NAME = "Theoretical Budgets";
+export const THEORETICAL_BUDGETS_FIRST_COLUMN = "A";
+export const THEORETICAL_BUDGETS_LAST_COLUMN = "F";
+export const THEORETICAL_BUDGETS_RANGE = `${THEORETICAL_BUDGETS_TABLE_NAME}!${THEORETICAL_BUDGETS_FIRST_COLUMN}1:${THEORETICAL_BUDGETS_LAST_COLUMN}`;
+
 // Default column mappings (used as fallback if header row can't be read)
 export const defaultColumnMappings = {
   HISTORY: {
@@ -90,5 +96,13 @@ export const defaultColumnMappings = {
   METADATA: {
     CATEGORY: 0,
     TAG: 1,
+  },
+  THEORETICAL_BUDGETS: {
+    ID: 0,
+    NAME: 1,
+    CREATED_DATE: 2,
+    LAST_MODIFIED: 3,
+    CREATED_BY: 4,
+    RECURRING_DATA: 5,
   },
 };

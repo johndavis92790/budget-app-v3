@@ -44,4 +44,5 @@ export interface SheetColumnMappings {
   FISCAL_YEARS: ColumnMapping;
   LOGS: ColumnMapping;
   METADATA: ColumnMapping;
+  THEORETICAL_BUDGETS: ColumnMapping;
 }

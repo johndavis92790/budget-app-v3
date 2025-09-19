@@ -10,6 +10,7 @@ export let columnMappings: SheetColumnMappings = {
   FISCAL_YEARS: {},
   LOGS: {},
   METADATA: {},
+  THEORETICAL_BUDGETS: {},
 };
 
 /**
@@ -49,6 +50,11 @@ export async function initializeColumnMappings(sheets: any): Promise<void> {
       false,
     );
     const metadataHeaders = await getSheetData(sheets, constants.METADATA_RANGE, false);
+    const theoreticalBudgetsHeaders = await getSheetData(
+      sheets,
+      constants.THEORETICAL_BUDGETS_RANGE,
+      false,
+    );
 
     if (historyHeaders && historyHeaders.length > 0) {
       columnMappings.HISTORY = createMappingFromHeaders(historyHeaders[0]);
@@ -104,6 +110,16 @@ export async function initializeColumnMappings(sheets: any): Promise<void> {
       columnMappings.METADATA = createMappingFromHeaders(metadataHeaders[0]);
     } else {
       columnMappings.METADATA = { ...constants.defaultColumnMappings.METADATA };
+    }
+
+    if (theoreticalBudgetsHeaders && theoreticalBudgetsHeaders.length > 0) {
+      columnMappings.THEORETICAL_BUDGETS = createMappingFromHeaders(
+        theoreticalBudgetsHeaders[0],
+      );
+    } else {
+      columnMappings.THEORETICAL_BUDGETS = {
+        ...constants.defaultColumnMappings.THEORETICAL_BUDGETS,
+      };
     }
 
     // Merge with default mappings for any missing columns
@@ -340,4 +356,88 @@ export function convertArrayToObjectById(arr: any[]): Record<string, any> {
     },
     {} as Record<string, any>,
   );
+}
+
+/**
+ * Append data to a sheet
+ * @param sheets - The sheets API instance
+ * @param sheetName - Name of the sheet
+ * @param values - Array of rows to append
+ */
+export async function appendToSheet(
+  sheets: any,
+  sheetName: string,
+  values: any[][]
+): Promise<void> {
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: constants.SPREADSHEET_ID,
+    range: `${sheetName}!A:Z`,
+    valueInputOption: "USER_ENTERED",
+    insertDataOption: "INSERT_ROWS",
+    resource: { values },
+  });
+}
+
+/**
+ * Update data in a sheet
+ * @param sheets - The sheets API instance
+ * @param range - Range to update (e.g., "Sheet1!A2:F2")
+ * @param values - Array of rows to update
+ */
+export async function updateSheetData(
+  sheets: any,
+  range: string,
+  values: any[][]
+): Promise<void> {
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: constants.SPREADSHEET_ID,
+    range,
+    valueInputOption: "USER_ENTERED",
+    resource: { values },
+  });
+}
+
+/**
+ * Delete a row from a sheet
+ * @param sheets - The sheets API instance
+ * @param sheetName - Name of the sheet
+ * @param rowIndex - Row index to delete (1-based)
+ */
+export async function deleteFromSheet(
+  sheets: any,
+  sheetName: string,
+  rowIndex: number
+): Promise<void> {
+  // First, get the sheet ID
+  const spreadsheet = await sheets.spreadsheets.get({
+    spreadsheetId: constants.SPREADSHEET_ID,
+  });
+  
+  const sheet = spreadsheet.data.sheets.find(
+    (s: any) => s.properties.title === sheetName
+  );
+  
+  if (!sheet) {
+    throw new Error(`Sheet "${sheetName}" not found`);
+  }
+  
+  const sheetId = sheet.properties.sheetId;
+  
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: constants.SPREADSHEET_ID,
+    requestBody: {
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId,
+              dimension: "ROWS",
+              startIndex: rowIndex - 1,
+              endIndex: rowIndex,
+            },
+          },
+        },
+      ],
+    },
+  });
 }

@@ -55,3 +55,11 @@ export interface NotificationPayload {
   title: string | undefined;
   body: string | undefined;
 }
+
+export interface TheoreticalBudget {
+  id: string;
+  name: string;
+  createdDate: string;
+  lastModified: string;
+  recurringItems: Recurring[];
+}
